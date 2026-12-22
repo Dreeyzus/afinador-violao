@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#000000</color>
+    <color name="surface">#1C1C1E</color>
+    <color name="surface_active">#2C2C2E</color>
+    <color name="border">#1AFFFFFF</color>
+    <color name="text_primary">#F5F5F7</color>
+    <color name="text_muted">#8E8E93</color>
+    <color name="tick">#2EF5F5F7</color>
+    <color name="tick_major">#61F5F5F7</color>
+    <color name="accent">#30D158</color>
+    <color name="accent_soft">#2930D158</color>
+    <color name="icon_bg">#1C1C1E</color>
+</resources>
