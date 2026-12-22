@@ -45,7 +45,6 @@ class MainActivity : Activity() {
     private val currentTuning: GuitarTuning get() = Tunings.ALL[currentTuningIndex]
 
     private var isListening = false
-    private var pausedByUser = false
     private var activeStringIndex = -1
     private var smoothedCents = 0f
     private var smoothedFreq = 0f
@@ -69,9 +68,6 @@ class MainActivity : Activity() {
     private lateinit var permissionError: TextView
 
     private lateinit var tuningChip: TextView
-    private lateinit var micChip: LinearLayout
-    private lateinit var micDot: View
-    private lateinit var micLabel: TextView
 
     private lateinit var noteLetterView: TextView
     private lateinit var noteAccView: TextView
@@ -116,7 +112,6 @@ class MainActivity : Activity() {
             onError = {
                 mainHandler.post {
                     isListening = false
-                    updateMicChip()
                     statusView.text = "Microfone indisponível"
                 }
             }
@@ -132,12 +127,9 @@ class MainActivity : Activity() {
         super.onResume()
         if (hasMicPermission()) {
             permissionOverlay.visibility = View.GONE
-            if (!pausedByUser) {
-                startListening()
-            }
+            startListening()
         } else {
             permissionOverlay.visibility = View.VISIBLE
-            updateMicChip()
         }
     }
 
@@ -164,7 +156,6 @@ class MainActivity : Activity() {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 permissionError.text = ""
                 permissionOverlay.visibility = View.GONE
-                pausedByUser = false
                 startListening()
             } else {
                 permissionError.text = "Permita o microfone nas configurações do Android para afinar."
@@ -264,7 +255,7 @@ class MainActivity : Activity() {
         // --- TOP BAR ---
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -276,57 +267,18 @@ class MainActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(colText)
+            gravity = Gravity.CENTER
+            maxLines = 1
             background = pillDrawable(colSurface)
-            setPadding(dp(14), dp(9), dp(14), dp(9))
+            setPadding(dp(16), dp(9), dp(16), dp(9))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
             setOnClickListener { showTuningPicker() }
         }
 
-        val spacer = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-        }
-
-        micDot = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply {
-                marginEnd = dp(7)
-            }
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(colMuted)
-            }
-        }
-
-        micLabel = TextView(this).apply {
-            text = "Pausado"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(colText)
-        }
-
-        micChip = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = pillDrawable(colSurface)
-            setPadding(dp(13), dp(9), dp(13), dp(9))
-            addView(micDot)
-            addView(micLabel)
-            setOnClickListener {
-                if (isListening) {
-                    pausedByUser = true
-                    stopListening()
-                } else {
-                    if (hasMicPermission()) {
-                        pausedByUser = false
-                        startListening()
-                    } else {
-                        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_RECORD_AUDIO)
-                    }
-                }
-            }
-        }
-
         topBar.addView(tuningChip)
-        topBar.addView(spacer)
-        topBar.addView(micChip)
         mainContainer.addView(topBar)
 
         // --- CENTER STAGE ---
@@ -343,6 +295,10 @@ class MainActivity : Activity() {
         val noteRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
         noteLetterView = TextView(this).apply {
@@ -360,9 +316,11 @@ class MainActivity : Activity() {
             text = ""
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 36f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            includeFontPadding = false
             setTextColor(colMuted)
             translationY = -dpf(38f)
             setPadding(dp(2), 0, 0, 0)
+            visibility = View.GONE
         }
 
         noteOctView = TextView(this).apply {
@@ -370,8 +328,10 @@ class MainActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             fontFeatureSettings = "tnum"
+            includeFontPadding = false
             setTextColor(colMuted)
             setPadding(dp(4), 0, 0, dp(10))
+            visibility = View.GONE
         }
 
         noteRow.addView(noteLetterView)
@@ -382,8 +342,13 @@ class MainActivity : Activity() {
             text = "Toque uma corda"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
             setTextColor(colMuted)
             setPadding(0, dp(8), 0, dp(30))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
         rulerMeter = RulerMeterView(this).apply {
@@ -401,8 +366,13 @@ class MainActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             fontFeatureSettings = "tnum"
+            gravity = Gravity.CENTER
             setTextColor(colMuted)
             setPadding(0, dp(14), 0, 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
 
         stage.addView(noteRow)
@@ -472,9 +442,14 @@ class MainActivity : Activity() {
             text = "Ativar microfone"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
             setTextColor(colBg)
             background = pillDrawable(colText, Color.TRANSPARENT)
             setPadding(dp(28), dp(14), dp(28), dp(14))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
             setOnClickListener {
                 requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_RECORD_AUDIO)
             }
@@ -509,9 +484,9 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 background = pillDrawable(colSurface, colBorder, 16f)
-                layoutParams = LinearLayout.LayoutParams(0, dp(60), 1f).apply {
-                    marginStart = if (i == 0) 0 else dp(4)
-                    marginEnd = if (i == strings.lastIndex) 0 else dp(4)
+                layoutParams = LinearLayout.LayoutParams(0, dp(62), 1f).apply {
+                    marginStart = if (i == 0) 0 else dp(3)
+                    marginEnd = if (i == strings.lastIndex) 0 else dp(3)
                 }
             }
 
@@ -521,6 +496,14 @@ class MainActivity : Activity() {
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 fontFeatureSettings = "tnum"
                 setTextColor(colMuted)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                maxLines = 1
+                setPadding(0, 0, 0, dp(2))
             }
 
             val noteTv = TextView(this).apply {
@@ -528,6 +511,13 @@ class MainActivity : Activity() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(colText)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                maxLines = 1
             }
 
             card.addView(numTv)
@@ -568,7 +558,6 @@ class MainActivity : Activity() {
         if (isListening) return
         isListening = true
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        updateMicChip()
         statusView.text = "Toque uma corda"
         pitchEngine?.start()
     }
@@ -577,14 +566,7 @@ class MainActivity : Activity() {
         isListening = false
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         pitchEngine?.stop()
-        updateMicChip()
         renderIdle()
-    }
-
-    private fun updateMicChip() {
-        val dotDrawable = micDot.background as? GradientDrawable
-        dotDrawable?.setColor(if (isListening) colAccent else colMuted)
-        micLabel.text = if (isListening) "Ouvindo" else "Pausado"
     }
 
     private fun handlePitch(rawFreq: Float) {
@@ -609,7 +591,9 @@ class MainActivity : Activity() {
         noteLetterView.alpha = 1f
         noteLetterView.text = match.string.letter
         noteAccView.text = match.string.accidental
+        noteAccView.visibility = if (match.string.accidental.isEmpty()) View.GONE else View.VISIBLE
         noteOctView.text = match.string.octave.toString()
+        noteOctView.visibility = View.VISIBLE
 
         val noteColor = if (inTune) colAccent else colText
         noteLetterView.setTextColor(noteColor)
@@ -644,9 +628,11 @@ class MainActivity : Activity() {
         noteLetterView.setTextColor(colMuted)
         noteLetterView.alpha = 0.45f
         noteAccView.text = ""
+        noteAccView.visibility = View.GONE
         noteOctView.text = ""
+        noteOctView.visibility = View.GONE
         statusView.setTextColor(colMuted)
-        statusView.text = if (isListening) "Toque uma corda" else "Microfone pausado"
+        statusView.text = "Toque uma corda"
         readoutView.text = "0¢  ·  — Hz"
         rulerMeter.setIdle()
 
